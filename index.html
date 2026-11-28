@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VetPrep - Simulador & Biblioteca Digital</title>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --primary-light: #ccfbf1;
+      --secondary: #0284c7;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --success: #16a34a;
+      --success-bg: #dcfce7;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --warning: #d97706;
+      --warning-bg: #fef3c7;
+      --border: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); line-height: 1.55; }
+
+    /* Login Overlay */
+    #login-screen {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, var(--primary-dark), #0f172a);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 1.25rem;
+      z-index: 9999;
+    }
+    .login-card {
+      background: var(--card);
+      width: 100%;
+      max-width: 400px;
+      padding: 2.2rem 1.8rem;
+      border-radius: 16px;
+      box-shadow: 0 20px 35px rgba(0, 0, 0, 0.25);
+      text-align: center;
+      animation: fadeIn 0.3s ease;
+    }
+    .login-icon { font-size: 2.8rem; margin-bottom: 0.5rem; }
+    .login-title { font-size: 1.55rem; font-weight: 800; color: var(--primary-dark); margin-bottom: 0.25rem; }
+    .login-sub { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1.5rem; }
+    .login-input {
+      width: 100%;
+      padding: 0.85rem 1rem;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      text-align: center;
+      margin-bottom: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .login-input:focus { border-color: var(--primary); }
+    .login-error {
+      color: var(--danger);
+      background: var(--danger-bg);
+      padding: 0.5rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 0.9rem;
+      display: none;
+    }
+
+    /* Header & Navigation */
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      padding: 1.1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+    }
+    .logo { font-size: 1.25rem; font-weight: 700; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .author-tag {
+      font-size: 0.82rem;
+      font-weight: 500;
+      background: rgba(255,255,255,0.18);
+      padding: 0.2rem 0.65rem;
+      border-radius: 999px;
+      color: #f0fdfa;
+    }
+    nav { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+    .nav-btn {
+      background: rgba(255,255,255,0.15);
+      color: white;
+      border: 1px solid rgba(255,255,255,0.3);
+      padding: 0.55rem 1.1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.92rem;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .nav-btn:hover, .nav-btn.active { background: white; color: var(--primary-dark); }
+
+    /* Main Container */
+    main { max-width: 940px; margin: 1.75rem auto; padding: 0 1rem; }
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 1.8rem;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+      border: 1px solid var(--border);
+    }
+
+    /* Views */
+    .view { display: none; }
+    .view.active { display: block; animation: fadeIn 0.25s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Setup Screen */
+    .setup-section { margin-bottom: 2rem; }
+    .setup-title { font-size: 1.1rem; font-weight: 700; color: var(--primary-dark); margin-bottom: 0.85rem; display: flex; align-items: center; gap: 0.5rem; }
+    .general-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.9rem;
+    }
+    .mode-card {
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 1.1rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: #f8fafc;
+    }
+    .mode-card:hover { border-color: var(--primary); background: var(--primary-light); transform: translateY(-2px); }
+    .mode-num { font-size: 1.6rem; font-weight: 800; color: var(--primary-dark); }
+    .mode-desc { font-size: 0.85rem; color: var(--text-muted); font-weight: 600; }
+
+    .themes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 0.85rem;
+    }
+    .theme-btn {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.9rem 1.1rem;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: 8px;
+      background: white;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s;
+    }
+    .theme-btn:hover { background: #f8fafc; border-color: var(--primary); box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    .theme-name { font-weight: 600; font-size: 0.95rem; color: var(--text); }
+    .theme-badge { background: var(--primary-light); color: var(--primary-dark); font-size: 0.78rem; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: 999px; white-space: nowrap; }
+
+    /* Quiz Header & Progress */
+    .quiz-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.9rem;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .badge {
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+    }
+    .badge-retry { background: var(--warning-bg); color: var(--warning); }
+    .progress-bar { width: 100%; height: 8px; background: var(--border); border-radius: 999px; overflow: hidden; margin-bottom: 1.4rem; }
+    .progress-fill { height: 100%; background: var(--primary); transition: width 0.3s ease; }
+
+    /* Question & Options */
+    .question-text { font-size: 1.12rem; font-weight: 600; margin-bottom: 1.4rem; color: var(--text); }
+    .options-list { display: flex; flex-direction: column; gap: 0.7rem; margin-bottom: 1.4rem; }
+    .option-btn {
+      text-align: left;
+      padding: 0.95rem 1.15rem;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      background: white;
+      cursor: pointer;
+      font-size: 0.96rem;
+      transition: all 0.2s;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      color: var(--text);
+    }
+    .option-btn:hover:not(:disabled) { border-color: var(--primary); background: #f8fafc; }
+    .option-btn:disabled { cursor: default; }
+    .option-btn.correct { border-color: var(--success); background: var(--success-bg); color: #14532d; font-weight: 600; }
+    .option-btn.wrong { border-color: var(--danger); background: var(--danger-bg); color: #7f1d1d; }
+    .opt-letter { font-weight: 700; min-width: 24px; }
+
+    /* Hint & Explanation Boxes */
+    .hint-box {
+      background: var(--warning-bg);
+      border-left: 4px solid var(--warning);
+      padding: 0.95rem;
+      border-radius: 6px;
+      margin-bottom: 1.3rem;
+      color: #78350f;
+      font-size: 0.94rem;
+      display: none;
+    }
+    .explanation-box {
+      background: #f8fafc;
+      border-left: 4px solid var(--secondary);
+      padding: 0.95rem;
+      border-radius: 6px;
+      margin-bottom: 1.3rem;
+      font-size: 0.94rem;
+      display: none;
+    }
+
+    /* Controls */
+    .controls { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem; border-top: 1px solid var(--border); padding-top: 1.2rem; }
+    .btn {
+      padding: 0.65rem 1.3rem;
+      border-radius: 8px;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.93rem;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-hint { background: var(--warning-bg); color: var(--warning); border: 1px solid #fcd34d; }
+    .btn-hint:hover { background: #fde68a; }
+    .btn-outline { background: white; border: 1px solid var(--border); color: var(--text); }
+    .btn-outline:hover { background: #f8fafc; }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-danger:hover { background: #b91c1c; }
+
+    /* Results Screen */
+    .score-circle {
+      width: 130px; height: 130px;
+      border-radius: 50%;
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      margin: 0 auto 1.3rem;
+      border: 4px solid var(--primary);
+    }
+    .score-number { font-size: 1.9rem; font-weight: 800; line-height: 1; }
+    .score-label { font-size: 0.82rem; font-weight: 600; margin-top: 0.25rem; }
+    .result-msg-highlight {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--success);
+      background: var(--success-bg);
+      padding: 0.85rem 1.2rem;
+      border-radius: 10px;
+      border: 1px solid #86efac;
+      display: inline-block;
+      margin-bottom: 1.5rem;
+    }
+    .wrong-item {
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--danger);
+      padding: 1rem;
+      border-radius: 8px;
+      margin-bottom: 0.75rem;
+      background: #fffafa;
+    }
+
+    /* Library View */
+    .lib-header { margin-bottom: 1.5rem; }
+    .lib-search {
+      width: 100%;
+      padding: 0.8rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.98rem;
+      margin-top: 0.75rem;
+    }
+    .module-group { margin-bottom: 1.5rem; }
+    .module-title {
+      font-size: 1.1rem;
+      color: var(--primary-dark);
+      border-bottom: 2px solid var(--primary-light);
+      padding-bottom: 0.35rem;
+      margin-bottom: 0.75rem;
+      font-weight: 700;
+    }
+    details {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 0.55rem;
+      overflow: hidden;
+    }
+    summary {
+      padding: 0.85rem 1.1rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: #f8fafc;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.96rem;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: '+'; font-size: 1.2rem; color: var(--primary); font-weight: bold; }
+    details[open] summary::after { content: '−'; }
+    .topic-content { padding: 1.05rem; border-top: 1px solid var(--border); font-size: 0.93rem; }
+    .topic-content ul { padding-left: 1.3rem; margin-top: 0.4rem; }
+    .topic-content li { margin-bottom: 0.35rem; }
+    .ref-tag { display: inline-block; font-size: 0.78rem; color: var(--text-muted); background: #f1f5f9; padding: 0.2rem 0.6rem; border-radius: 4px; margin-bottom: 0.6rem; }
+
+    @media (max-width: 600px) {
+      header { padding: 1rem; }
+      .card { padding: 1.25rem; }
+      .controls .btn { width: 100%; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- TELA DE SENHA -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-icon">🐾</div>
+    <h1 class="login-title">Medicina Veterinária</h1>
+    <p class="login-sub">Digite a senha para acessar o simulador e a biblioteca</p>
+    <input type="password" id="password-input" class="login-input" placeholder="Digite a senha..." onkeyup="if(event.key === 'Enter') checkPassword()">
+    <div id="login-error" class="login-error">Senha incorreta. Tente novamente.</div>
+    <button class="btn btn-primary" style="width: 100%; justify-content: center; padding: 0.85rem;" onclick="checkPassword()">Acessar Plataforma</button>
+  </div>
+</div>
+
+<!-- CONTEÚDO PRINCIPAL DO APP -->
+<div id="app-wrapper" style="display: none;">
+  <header>
+    <div class="logo">
+      <span>🐾 VetPrep</span>
+      <span class="author-tag">Criado por Saulo</span>
+    </div>
+    <nav>
+      <button id="nav-setup" class="nav-btn active" onclick="showSetup()">🎯 Configurar Simulado</button>
+      <button id="nav-library" class="nav-btn" onclick="switchView('library')">📚 Minha Biblioteca</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- VIEW 1: CONFIGURAÇÃO DO SIMULADO -->
+    <section id="view-setup" class="view active">
+      <div class="card">
+        <div style="margin-bottom: 1.5rem;">
+          <h2 style="margin-bottom: 0.3rem;">Escolha o Modo de Estudo</h2>
+          <p style="color: var(--text-muted); font-size: 0.95rem;">Banco com <strong>100 questões inéditas</strong>. Selecione um simulado geral misto ou pratique 10 questões focadas em cada tema.</p>
+        </div>
+
+        <div class="setup-section">
+          <div class="setup-title">📋 Simulados Gerais (Todos os Temas Misturados)</div>
+          <div class="general-grid">
+            <div class="mode-card" onclick="startGeneralQuiz(10)">
+              <div class="mode-num">10</div>
+              <div class="mode-desc">Questões • Rápido</div>
+            </div>
+            <div class="mode-card" onclick="startGeneralQuiz(30)">
+              <div class="mode-num">30</div>
+              <div class="mode-desc">Questões • Intermediário</div>
+            </div>
+            <div class="mode-card" onclick="startGeneralQuiz(50)">
+              <div class="mode-num">50</div>
+              <div class="mode-desc">Questões • Avançado</div>
+            </div>
+            <div class="mode-card" onclick="startGeneralQuiz(100)">
+              <div class="mode-num">100</div>
+              <div class="mode-desc">Questões • Maratona Total</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="setup-section" style="margin-bottom: 0;">
+          <div class="setup-title">🔬 Simulados por Tema Específico (10 Questões Cada)</div>
+          <div id="themes-grid" class="themes-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: SIMULADOR DE PROVA -->
+    <section id="view-quiz" class="view">
+      <div id="quiz-container" class="card">
+        <div class="quiz-meta">
+          <span id="q-counter">Questão 1 de 10</span>
+          <div>
+            <span id="retry-badge" class="badge badge-retry" style="display:none; margin-right: 6px;">Revisão de Erros</span>
+            <span id="q-topic" class="badge">Tema</span>
+          </div>
+        </div>
+        <div class="progress-bar"><div id="progress-fill" class="progress-fill" style="width: 0%;"></div></div>
+
+        <div id="question-text" class="question-text">Carregando questão...</div>
+        <div id="options-list" class="options-list"></div>
+
+        <div id="hint-box" class="hint-box"></div>
+        <div id="explanation-box" class="explanation-box"></div>
+
+        <div class="controls">
+          <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+            <button id="btn-hint" class="btn btn-hint" onclick="toggleHint()">💡 Ver Dica</button>
+            <button class="btn btn-outline" onclick="showSetup()">⬅ Trocar Modo</button>
+          </div>
+          <button id="btn-next" class="btn btn-primary" style="display:none;" onclick="nextQuestion()">Próxima Questão ➔</button>
+        </div>
+      </div>
+
+      <!-- TELA DE RESULTADOS -->
+      <div id="results-container" class="card" style="display:none;">
+        <div style="text-align: center;">
+          <h2 id="result-title" style="margin-bottom: 1rem;">Resultado do Simulado</h2>
+          <div class="score-circle">
+            <span id="final-score" class="score-number">0/0</span>
+            <span id="final-percent" class="score-label">0% de acerto</span>
+          </div>
+          <div>
+            <p id="result-message" style="margin-bottom: 1.5rem; color: var(--text-muted);"></p>
+          </div>
+
+          <div style="display: flex; justify-content: center; gap: 0.8rem; flex-wrap: wrap; margin-bottom: 2rem;">
+            <button id="btn-retry-wrong" class="btn btn-danger" onclick="startRetryWrong()">🔄 Refazer Questões Erradas (<span id="wrong-count">0</span>)</button>
+            <button class="btn btn-outline" onclick="restartCurrentMode()">🔁 Repetir Este Simulado</button>
+            <button class="btn btn-outline" onclick="showSetup()">🎯 Escolher Outro Simulado</button>
+            <button class="btn btn-primary" onclick="switchView('library')">📚 Minha Biblioteca</button>
+          </div>
+        </div>
+
+        <div id="wrong-review-section" style="display:none; border-top: 1px solid var(--border); padding-top: 1.5rem;">
+          <h3 style="margin-bottom: 1rem; color: var(--danger);">Questões que você errou nesta tentativa:</h3>
+          <div id="wrong-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: MINHA BIBLIOTECA -->
+    <section id="view-library" class="view">
+      <div class="card">
+        <div class="lib-header">
+          <h2>📚 Minha Biblioteca Digital</h2>
+          <p style="color: var(--text-muted); font-size: 0.94rem;">Material de consulta rápida organizado por disciplinas e capítulos baseados no roteiro da prova.</p>
+          <input type="text" id="lib-search" class="lib-search" placeholder="🔍 Pesquisar tema, doença, fármaco ou sinal clínico (ex: Pimobendana, Piometra, Cinomose)..." onkeyup="filterLibrary()">
+        </div>
+        <div id="library-content"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+  // CONTROLE DE SENHA
+  function checkPassword() {
+    const input = document.getElementById('password-input').value.trim();
+    const errorEl = document.getElementById('login-error');
+
+    if (input === 'vet26') {
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('app-wrapper').style.display = 'block';
+    } else {
+      errorEl.style.display = 'block';
+      document.getElementById('password-input').value = '';
+      document.getElementById('password-input').focus();
+    }
+  }
+
+  const THEMES = [
+    "Emergência e Terapia Intensiva",
+    "Cardiologia Veterinária",
+    "Patologia Geral e Imunologia",
+    "Anestesiologia Veterinária",
+    "Técnica Cirúrgica Reprodutiva",
+    "Doenças Infecciosas",
+    "Gastroenterologia",
+    "Dermatologia",
+    "Endocrinologia",
+    "Neurologia"
+  ];
+
+  // BANCO COMPLETO COM 100 QUESTÕES (10 POR TEMA)
+  const questionsDB = [
+    // 1. EMERGÊNCIA E TERAPIA INTENSIVA (10)
+    { theme: "Emergência e Terapia Intensiva", q: "Na RCPC de cães e gatos, qual é a frequência recomendada de compressões torácicas e qual o risco da hiperventilação?", opts: ["60-80/min; hiperventilar melhora o retorno venoso.", "100-120/min; hiperventilar causa vasoconstrição cerebral e reduz perfusão do SNC.", "140-160/min; hiperventilar causa alcalose metabólica imediata.", "80-100/min; hiperventilar provoca edema pulmonar agudo."], c: 1, hint: "A queda excessiva de CO2 arterial contrai os vasos cerebrais.", exp: "Compressões devem manter 100 a 120/min; hiperventilar reduz PaCO2, gerando vasoconstrição cerebral." },
+    { theme: "Emergência e Terapia Intensiva", q: "Em neonatos e gatos pequenos durante a RCPC, qual técnica de compressão torácica é mais indicada?", opts: ["Compressão sobre a cartilagem xifoide com as duas mãos.", "Compressão circunferencial diretamente sobre o coração.", "Compressão dorsal com o animal em decúbito esternal.", "Apenas ventilação sem compressão nos primeiros 2 minutos."], c: 1, hint: "Tórax muito complascível e pequeno permite envolver o tórax com uma ou ambas as mãos.", exp: "Em gatos pequenos e neonatos utiliza-se a compressão circunferencial direta sobre a área cardíaca." },
+    { theme: "Emergência e Terapia Intensiva", q: "Na ausência de acesso vascular (IV ou intraósseo) durante uma PCR, qual via alternativa extrema pode ser usada para administrar epinefrina e atropina?", opts: ["Via subcutânea na região interescapular.", "Via intramuscular na musculatura epaxial.", "Via endotraqueal.", "Via intraperitoneal."], c: 2, hint: "Utiliza-se o tubo orotraqueal para absorção pela mucosa respiratória.", exp: "A via endotraqueal é a alternativa extrema quando não se consegue acesso IV ou intraósseo." },
+    { theme: "Emergência e Terapia Intensiva", q: "Um cão com anafilaxia grave ou sepse apresenta vasodilatação sistêmica inadequada e má distribuição do fluxo sanguíneo. Esse quadro classifica-se como:", opts: ["Choque Hipovolêmico.", "Choque Obstrutivo.", "Choque Cardiogênico.", "Choque Distributivo."], c: 3, hint: "O volume sanguíneo total pode estar normal, mas o continente vascular dilatou excessivamente.", exp: "Anafilaxia, sepse e trauma raquimedular causam vasodilatação inadequada, definindo o choque distributivo." },
+    { theme: "Emergência e Terapia Intensiva", q: "Qual sinal clínico de choque diferencia frequentemente os gatos dos cães?", opts: ["Gatos apresentam taquicardia extrema acima de 280 bpm em qualquer choque.", "Gatos frequentemente apresentam frequência cardíaca normal ou bradicardia sob choque.", "Gatos não apresentam alteração de TPC no choque.", "Gatos sempre têm mucosas hiperêmicas no choque hipovolêmico."], c: 1, hint: "Felinos costumam responder à hipotensão e hipotermia com ativação vagal/bradicardia.", exp: "Enquanto cães fazem taquicardia compensatória, gatos frequentemente exibem normocardia ou bradicardia no choque." },
+    { theme: "Emergência e Terapia Intensiva", q: "Por que os cristalóides isotônicos (ex: Ringer Lactato) são a primeira escolha na ressuscitação volêmica, apesar de exigirem maior volume?", opts: ["Permanecem 100% no espaço intravascular por 24 horas.", "Repõem rapidamente o volume intravascular e redistribuem-se para o interstício sem riscos oncóticos imediatos.", "Aumentam diretamente a hemoglobina sérica.", "Inibem a cascata inflamatória da sepse."], c: 1, hint: "Distribuem-se entre os compartimentos intravascular e intersticial.", exp: "Cristalóides isotônicos são seguros e de primeira escolha na ressuscitação, redistribuindo-se rapidamente para o interstício." },
+    { theme: "Emergência e Terapia Intensiva", q: "Qual é o protocolo clássico de bolus na fase de ressuscitação com cristalóides isotônicos para um cão em choque hipovolêmico?", opts: ["100% do volume circulante em 5 minutos.", "1/4 a 1/3 do volume circulante total administrado em 15 a 20 minutos, reavaliando parâmetros.", "Apenas taxa de manutenção de 2 mL/kg/h por 12 horas.", "Bolus único de colóide sintético a 50 mL/kg."], c: 1, hint: "Divide-se a dose de choque em alíquotas para evitar sobrecarga volêmica.", exp: "Administra-se 1/4 a 1/3 do volume circulante total em 15-20 min com reavaliação clínica contínua." },
+    { theme: "Emergência e Terapia Intensiva", q: "Qual é o principal risco iatrogênico da sobrecarga de fluidos durante a fluidoterapia intensiva?", opts: ["Desidratação intracelular aguda.", "Edema pulmonar, hemodiluição e piora de quadros congestivos.", "Hipernatremia grave por Ringer Lactato.", "Vasoconstrição renal irreversível."], c: 1, hint: "O excesso de líquido eleva a pressão hidrostática capilar.", exp: "A sobrecarga eleva a pressão hidrostática, provocando edema pulmonar, hemodiluição e descompensação congestiva." },
+    { theme: "Emergência e Terapia Intensiva", q: "Na monitoração de pacientes críticos, qual parâmetro avalia diretamente a perfusão renal e o estado hemodinâmico, e qual seu valor normal?", opts: ["Oximetria de pulso; normal < 90%.", "Débito urinário; normal de 1 a 2 mL/kg/h.", "Capnografia; normal de 5 a 10 mmHg.", "PAM; normal abaixo de 50 mmHg."], c: 1, hint: "A produção de urina depende diretamente da pressão de filtração glomerular.", exp: "O débito urinário normal é de 1 a 2 mL/kg/h e reflete diretamente a perfusão renal e hemodinâmica." },
+    { theme: "Emergência e Terapia Intensiva", q: "Durante a RCPC, qual ferramenta de monitoração avançada é fundamental para avaliar a eficácia das compressões torácicas e detectar o retorno da circulação espontânea?", opts: ["Oximetria de pulso na língua.", "Capnografia (EtCO2).", "Termometria retal.", "Glicemia capilar."], c: 1, hint: "Mede o CO2 expirado que chega aos pulmões através do fluxo sanguíneo gerado pelas compressões.", exp: "A capnografia (EtCO2) reflete o débito cardíaco gerado pelas compressões torácicas durante a RCP." },
+
+    // 2. CARDIOLOGIA VETERINÁRIA (10)
+    { theme: "Cardiologia Veterinária", q: "Qual é a cardiopatia adquirida mais comum em cães de raças pequenas e miniatura (ex: Poodle, Dachshund, Cavalier)?", opts: ["Cardiomiopatia Dilatada.", "Doença Valvar Degenerativa (degeneração mixomatosa mitral).", "Cardiomiopatia Hipertrófica.", "Persistência do Ducto Arterioso."], c: 1, hint: "Afeta principalmente a valva atrioventricular esquerda em cães idosos de pequeno porte.", exp: "A Doença Valvar Degenerativa (DVD) mitral é a cardiopatia mais prevalente em cães de pequeno porte." },
+    { theme: "Cardiologia Veterinária", q: "Qual é o achado auscultatório clássico na Doença Valvar Degenerativa mitral em cães?", opts: ["Sopro diastólico em base esquerda.", "Sopro sistólico apical esquerdo irradiado para a área mitral.", "Sopro contínuo em maquinaria.", "Apenas ritmo de galope sem sopro."], c: 1, hint: "O refluxo do ventrículo esquerdo para o átrio esquerdo ocorre durante a contração ventricular.", exp: "A regurgitação mitral ocorre na sístole, gerando sopro sistólico apical esquerdo." },
+    { theme: "Cardiologia Veterinária", q: "Segundo o consenso ACVIM para DVD canina, em qual estágio se inicia formalmente o tratamento com Pimobendana em cães ainda assintomáticos?", opts: ["Classe A.", "Classe B1.", "Classe B2 (assintomático com cardiomegalia evidente).", "Somente na Classe D."], c: 2, hint: "O remodelamento cardíaco já está presente, embora ainda não haja edema pulmonar.", exp: "Na Classe B2 há cardiomegalia evidente sem sinais de ICC, indicando o início da Pimobendana para retardar a congestão." },
+    { theme: "Cardiologia Veterinária", q: "Qual é a cardiomiopatia mais frequente em gatos e qual sua principal alteração fisiopatológica?", opts: ["Cardiomiopatia Dilatada; disfunção sistólica por falta de taurina.", "Cardiomiopatia Hipertrófica (CMH); hipertrofia concêntrica do VE e disfunção diastólica.", "Cardiomiopatia Arritmogênica; dilatação exclusiva do átrio direito.", "Endocardiose tricúspide; regurgitação venosa."], c: 1, hint: "As paredes ventriculares ficam espessadas e rígidas, prejudicando o relaxamento e enchimento.", exp: "A CMH é a mais comum em gatos, caracterizada por hipertrofia concêntrica do VE, rigidez miocárdica e disfunção diastólica." },
+    { theme: "Cardiologia Veterinária", q: "Por que a Cardiomiopatia Dilatada (CMD) felina tornou-se rara atualmente na rotina clínica?", opts: ["Pelo uso preventivo de furosemida em filhotes.", "Devido à suplementação obrigatória de taurina nas rações comerciais.", "Pela erradicação do vírus da leucemia felina.", "Pelo controle da hipertensão arterial."], c: 1, hint: "Um aminoácido essencial cuja deficiência causava falência miocárdica em gatos.", exp: "A suplementação adequada de taurina nas dietas comerciais reduziu drasticamente a CMD felina." },
+    { theme: "Cardiologia Veterinária", q: "Um gato cardiopata apresenta paralisia súbita dos membros pélvicos, dor vocalizada intensa, extremidades frias e ausência de pulso femoral. Qual é o diagnóstico?", opts: ["Tromboembolismo Aórtico (TEA) na 'sela aórtica'.", "Tromboembolismo pulmonar maciço.", "Mielomalácia ascendente.", "Hipocalcemia puerperal."], c: 0, hint: "Coágulo originado no átrio esquerdo dilatado obstrui a bifurcação da aorta abdominal.", exp: "O TEA aloja-se na bifurcação da aorta abdominal ('sela aórtica'), interrompendo o suprimento sanguíneo dos membros posteriores." },
+    { theme: "Cardiologia Veterinária", q: "Na ausculta cardíaca de felinos, qual achado serve como alerta importante para cardiomiopatia oculta mesmo na ausência de sopro?", opts: ["Arritmia sinusal respiratória fisiológica.", "Ritmo de galope (soma de B3 ou B4).", "Desdobramento fisiológico de B1.", "Bradicardia sinusal leve durante o sono."], c: 1, hint: "Som cardíaco extra associado à rigidez ventricular.", exp: "O ritmo de galope (B3/B4) em gatos é um forte indicativo de disfunção diastólica/cardiomiopatia." },
+    { theme: "Cardiologia Veterinária", q: "Qual é o mecanismo de ação da Pimobendana no manejo da Insuficiência Cardíaca Congestiva (ICC)?", opts: ["Bloqueador de canais de cálcio e betabloqueador puro.", "Inotrópico positivo (sensibilizador de cálcio) e vasodilatador misto (inodilatador).", "Diurético de alça poupador de potássio.", "Inibidor direto da enzima conversora de angiotensina."], c: 1, hint: "Melhora a contratilidade sem aumentar excessivamente o consumo de O2 e reduz pré e pós-carga.", exp: "A Pimobendana é um inodilatador: aumenta a sensibilidade ao cálcio (inotrópico positivo) e promove vasodilatação arterial e venosa." },
+    { theme: "Cardiologia Veterinária", q: "Qual fármaco diurético é o pilar indispensável para remover o excesso de líquido no edema pulmonar cardiogênico agudo e crônico?", opts: ["Espironolactona isolada.", "Hidroclorotiazida.", "Furosemida.", "Manitol."], c: 2, hint: "Diurético de alça potente com ação rápida na redução da congestão pulmonar.", exp: "A Furosemida é o diurético de escolha para resolução do edema pulmonar e controle da congestão na ICC." },
+    { theme: "Cardiologia Veterinária", q: "Além da Furosemida e Pimobendana, qual o papel dos IECAs (Enalapril/Benazepril) e da Espironolactona na ICC crônica?", opts: ["Aumentar a frequência cardíaca e a vasoconstrição periférica.", "Reduzir a ativação do sistema renina-angiotensina-aldosterona (SRAA) e a fibrose/remodelação miocárdica.", "Substituir a oxigenoterapia nas crises dispneicas.", "Promover broncodilatação direta."], c: 1, hint: "Atuam bloqueando a resposta neuro-hormonal deletéria a longo prazo.", exp: "IECAs e Espironolactona atenuam o SRAA, reduzem vasoconstrição e conferem proteção antifibrótica ao miocárdio." },
+
+    // 3. PATOLOGIA GERAL E IMUNOLOGIA (10)
+    { theme: "Patologia Geral e Imunologia", q: "Quais são os cinco sinais cardinais clássicos da inflamação aguda?", opts: ["Febre, anorexia, apatia, vômito e diarreia.", "Calor, rubor, tumor (edema), dor e perda de função.", "Palidez, hipotermia, cianose, dispneia e síncope.", "Necrose, fibrose, calcificação, atrofia e metaplasia."], c: 1, hint: "Os quatro sinais de Celso somados ao quinto sinal descrito por Virchow.", exp: "Os cinco sinais cardinais são calor, rubor, tumor, dor e perda de função." },
+    { theme: "Patologia Geral e Imunologia", q: "Qual é a diferença fundamental entre regeneração e cicatrização no processo de reparo tecidual?", opts: ["Regeneração ocorre apenas na pele; cicatrização ocorre apenas no fígado.", "Regeneração substitui o tecido por células parenquimatosas da mesma estirpe; cicatrização deposita tecido conjuntivo fibroso (colágeno).", "Cicatrização restaura 100% da função original; regeneração gera queloides.", "Não há diferença histológica entre ambos."], c: 1, hint: "Depende da integridade da matriz extracelular e da capacidade proliferativa das células.", exp: "A regeneração repõe células parenquimatosas idênticas, enquanto a cicatrização preenche o defeito com colágeno/fibrose quando a matriz está destruída." },
+    { theme: "Patologia Geral e Imunologia", q: "No sistema do complemento, qual é a função das anafilatoxinas C3a e C5a e do Complexo de Ataque à Membrana (CAM)?", opts: ["C3a/C5a inibem neutrófilos; CAM estimula anticorpos IgE.", "C3a/C5a promovem inflamação e quimiotaxia; CAM promove lise osmótica da membrana do patógeno.", "Ambos atuam exclusivamente na coagulação sanguínea.", "C3a/C5a produzem eritrócitos; CAM destrói plaquetas."], c: 1, hint: "O complemento amplifica a inflamação recrutando leucócitos e perfurando microrganismos.", exp: "C3a e C5a são anafilatoxinas quimiotáticas/pró-inflamatórias, enquanto o CAM (C5b-9) forma poros e lisa patógenos." },
+    { theme: "Patologia Geral e Imunologia", q: "Onde são produzidas as proteínas de fase aguda (como Proteína C Reativa e Amiloide Sérica A) e o que elas indicam?", opts: ["Na medula óssea; indicam anemia regenerativa.", "No fígado sob estímulo de citocinas (IL-1, TNF, IL-6); servem como marcadores precoces de inflamação sistêmica.", "Nos linfonodos; indicam imunodeficiência congênita.", "Nos rins; indicam insuficiência renal crônica."], c: 1, hint: "São sintetizadas pelos hepatócitos em resposta à inflamação aguda.", exp: "O fígado produz proteínas de fase aguda (PCR, SAA) sob estímulo inflamatório, funcionando como biomarcadores sensíveis de inflamação." },
+    { theme: "Patologia Geral e Imunologia", q: "O choque anafilático, a atopia e a alergia alimentar aguda são exemplos de qual tipo de hipersensibilidade de Gell e Coombs?", opts: ["Tipo I (Imediata/Anafilática, mediada por IgE e mastócitos).", "Tipo II (Citotóxica mediada por IgG/IgM).", "Tipo III (Mediada por imunocomplexos).", "Tipo IV (Tardia mediada por células T)."], c: 0, hint: "Ocorre em minutos após a degranulação de mastócitos e liberação de histamina.", exp: "A Hipersensibilidade Tipo I envolve IgE ligada a mastócitos/basófilos com liberação rápida de histamina." },
+    { theme: "Patologia Geral e Imunologia", q: "A incompatibilidade transfusional aguda e a Anemia Hemolítica Autoimune pertencem a qual tipo de hipersensibilidade?", opts: ["Tipo I.", "Tipo II (Citotóxica mediada por anticorpos).", "Tipo III.", "Tipo IV."], c: 1, hint: "Anticorpos IgG ou IgM ligam-se diretamente a antígenos na superfície das hemácias.", exp: "Na Tipo II, anticorpos (IgG/IgM) ligam-se a antígenos celulares, ativando complemento ou fagocitose/citotoxicidade." },
+    { theme: "Patologia Geral e Imunologia", q: "O Lúpus Eritematoso Sistêmico (LES) e certas glomerulonefrites resultam do acúmulo de complexos antígeno-anticorpo insolúveis nos vasos. Essa reação é classificada como:", opts: ["Tipo I.", "Tipo II.", "Tipo III (Imunocomplexos).", "Tipo IV."], c: 2, hint: "Complexos circulantes depositam-se em paredes vasculares e glomérulos, ativando o complemento.", exp: "A Hipersensibilidade Tipo III ocorre pela deposição tecidual de imunocomplexos que desencadeiam vasculite e inflamação." },
+    { theme: "Patologia Geral e Imunologia", q: "O teste tuberculínico e a dermatite alérgica de contato demoram 24 a 72 horas para se manifestar e não envolvem anticorpos. Qual tipo de hipersensibilidade representam?", opts: ["Tipo I.", "Tipo II.", "Tipo III.", "Tipo IV (Tardia ou Celular, mediada por linfócitos T e macrófagos)."], c: 3, hint: "É a única classe mediada exclusivamente por imunidade celular.", exp: "A Hipersensibilidade Tipo IV é tardia (24-72h) e mediada por linfócitos T sensibilizados e macrófagos." },
+    { theme: "Patologia Geral e Imunologia", q: "Qual é a principal diferença imunológica e prática entre vacinas vivas atenuadas e vacinas inativadas (mortas)?", opts: ["Vivas atenuadas não geram imunidade celular; inativadas geram com dose única.", "Vivas atenuadas replicam-se levemente gerando forte imunidade humoral e celular (contraindicadas em imunossuprimidos); inativadas são mais seguras mas exigem adjuvantes e reforços.", "Inativadas podem causar a doença em animais sadios; vivas atenuadas nunca replicam.", "Não há diferença quanto à necessidade de adjuvantes."], c: 1, hint: "Patógenos mortos não se multiplicam, exigindo substâncias que potencializem a apresentação antigênica.", exp: "Vacinas vivas atenuadas induzem resposta completa (celular e humoral), enquanto inativadas requerem adjuvantes e reforços." },
+    { theme: "Patologia Geral e Imunologia", q: "Qual é a causa mais frequente de falha vacinal em filhotes de cães e gatos vacinados muito precocemente?", opts: ["Excesso de adjuvante na vacina.", "Interferência de anticorpos maternos (colostrais) que neutralizam o antígeno vacinal.", "Hipertermia fisiológica do filhote.", "Imunidade celular já totalmente madura ao nascimento."], c: 1, hint: "A imunidade passiva adquirida via colostro bloqueia a resposta ativa do filhote.", exp: "Anticorpos maternos colostrais neutralizam os antígenos vacinais antes que o sistema imune do filhote responda." },
+
+    // 4. ANESTESIOLOGIA VETERINÁRIA (10)
+    { theme: "Anestesiologia Veterinária", q: "Qual é o mecanismo de ação dos anestésicos locais (como Lidocaína e Bupivacaína) e qual ordem de bloqueio das fibras nervosas?", opts: ["Bloqueio de receptores GABA; fibras motoras são bloqueadas antes das de dor.", "Bloqueio reversível dos canais de sódio voltagem-dependentes; fibras menores (dor/temperatura) são bloqueadas antes das fibras motoras maiores.", "Ativação de canais de potássio; bloqueia apenas fibras mielinizadas grossas.", "Inibição da acetilcolinesterase na junção neuromuscular."], c: 1, hint: "Impedem a despolarização e propagação do potencial de ação no neurônio.", exp: "Anestésicos locais bloqueiam canais de Na+ voltagem-dependentes, atingindo primeiro as fibras finas (dor e temperatura)." },
+    { theme: "Anestesiologia Veterinária", q: "Comparando Lidocaína e Bupivacaína, qual afirmação está correta?", opts: ["Lidocaína tem início lento e duração de 12 horas; Bupivacaína dura 15 minutos.", "Lidocaína tem início rápido e duração intermediária; Bupivacaína tem início mais lento, longa duração analgésica e maior risco de cardiotoxicidade severa se injetada IV.", "Ambas podem ser usadas por via intravenosa em bolus rápido sem risco.", "Bupivacaína não possui efeito analgésico pós-operatório."], c: 1, hint: "Uma é ideal para bloqueios rápidos; a outra garante analgesia prolongada pós-cirúrgica, mas exige aspiração cuidadosa antes de injetar.", exp: "Lidocaína age rápido com duração intermediária; Bupivacaína oferece analgesia prolongada, porém possui alta cardiotoxicidade em infusão IV acidental." },
+    { theme: "Anestesiologia Veterinária", q: "Qual é a principal característica farmacocinética e o principal efeito adverso imediato do Propofol na indução anestésica?", opts: ["Metabolismo exclusivamente renal; causa hipertensão grave.", "Metabolismo extra-hepático importante (inclusive pulmonar) e rápida recuperação; causa apneia e depressão cardiorrespiratória se injetado rapidamente.", "Acúmulo severo em tecido adiposo de galgos; causa excitação.", "Estimula o sistema simpático e aumenta o débito cardíaco."], c: 1, hint: "Deve ser administrado lentamente ('dose-efeito') para evitar parada respiratória transitória.", exp: "O Propofol possui metabolismo extra-hepático e recuperação suave, mas provoca apneia e hipotensão quando administrado em bolus rápido." },
+    { theme: "Anestesiologia Veterinária", q: "Por que o Etomidato é frequentemente escolhido para indução anestésica em pacientes cardiopatas graves ou críticos?", opts: ["Porque promove intensa broncodilatação e analgesia visceral.", "Porque oferece excelente estabilidade cardiovascular, embora possa causar mioclonia e supressão adrenal transitória.", "Porque tem custo muito baixo e não causa dor à injeção.", "Porque é um potente relaxante muscular."], c: 1, hint: "Não deprime a contratilidade miocárdica nem altera significativamente a pressão arterial.", exp: "O Etomidato preserva a estabilidade cardiovascular, tendo como ressalvas mioclonia (se usado sem MPA) e inibição transitória do córtex adrenal." },
+    { theme: "Anestesiologia Veterinária", q: "Em quais pacientes o barbitúrico Tiopental é contraindicado devido à sua alta lipossolubilidade e lenta metabolização hepática?", opts: ["Cães obesos de raças braquicefálicas.", "Animais caquéticos (baixo escore corporal) e cães da raça Galgo (sighthounds).", "Pacientes com hipertireoidismo.", "Gatos jovens hígidos."], c: 1, hint: "A recuperação inicial depende da redistribuição do fármaco para a gordura e musculatura.", exp: "Galgos e animais muito magros têm pouca gordura para redistribuição e metabolizam barbitúricos lentamente, sofrendo recuperação prolongada." },
+    { theme: "Anestesiologia Veterinária", q: "O que significa a sigla TIVA e qual sua principal vantagem clínica e ambiental?", opts: ["Terapia Intensiva Venosa Aguda; elimina necessidade de oxigênio.", "Anestesia Intravenosa Total (manutenção exclusiva por via venosa sem gases); reduz poluição ambiental por anestésicos voláteis e melhora estabilidade hemodinâmica.", "Transfusão Intravascular Automática; previne hemorragias.", "Técnica Inalatória Volátil Avançada; dispensa acesso venoso."], c: 1, hint: "Total Intravenous Anesthesia.", exp: "A TIVA mantém o plano anestésico exclusivamente por infusão venosa (ex: Propofol), eliminando gases anestésicos e poluição ocupacional." },
+    { theme: "Anestesiologia Veterinária", q: "Na anestesia inalatória, o que indica um baixo coeficiente de solubilidade sangue/gás (como no Sevoflurano e Isoflurano)?", opts: ["Indução e recuperação anestésicas muito lentas.", "Indução e recuperação anestésicas extremamente rápidas.", "Maior hepatotoxicidade.", "Menor potência anestésica."], c: 1, hint: "O gás satura rapidamente o sangue e o cérebro sem ficar retido em grandes quantidades.", exp: "Baixo coeficiente sangue/gás permite rápido equilíbrio entre pressão parcial alveolar e cerebral, acelerando indução e despertar." },
+    { theme: "Anestesiologia Veterinária", q: "Por que o Halotano caiu em desuso na medicina veterinária em favor do Isoflurano e Sevoflurano?", opts: ["Por ter cheiro agradável que causa laringoespasmo.", "Devido ao alto potencial arritmogênico (sensibilização do miocárdio às catecolaminas) e depressão miocárdica/hepática severa.", "Porque não pode ser usado em vaporizadores.", "Porque não produz inconsciência em cães."], c: 1, hint: "Sofre alto metabolismo hepático e predispõe a arritmias ventriculares graves.", exp: "O Halotano tem elevado potencial arritmogênico, depressão cardiovascular acentuada e significativa biotransformação hepática." },
+    { theme: "Anestesiologia Veterinária", q: "Por que a Cetamina nunca deve ser utilizada como agente único (monoterapia) em procedimentos cirúrgicos?", opts: ["Porque causa hipotensão fatal imediata.", "Porque provoca catalepsia, rigidez muscular e aumento do tônus, exigindo associação com relaxantes musculares/sedativos (ex: benzodiazepínicos ou alfa-2 agonistas).", "Porque causa parada respiratória irreversível.", "Porque destrói as hemácias."], c: 1, hint: "Gera dissociação cortical, mas mantém reflexos e hipertonia muscular.", exp: "A Cetamina induz catalepsia e rigidez muscular, devendo obrigatoriamente ser associada a miorrelaxantes/tranquilizantes." },
+    { theme: "Anestesiologia Veterinária", q: "Qual é o princípio fundamental da Anestesia Balanceada?", opts: ["Usar a dose máxima de um único anestésico geral.", "Combinar diferentes fármacos em menores doses (analgésicos, sedativos, bloqueios regionais e anestésicos gerais) para somar benefícios e minimizar efeitos adversos.", "Substituir todos os analgésicos por anti-inflamatórios.", "Manter o paciente apenas com bloqueio local sem monitoração."], c: 1, hint: "Multimodalidade farmacológica para maior segurança transoperatória.", exp: "A anestesia balanceada associa fármacos de classes distintas em doses reduzidas, otimizando analgesia/inconsciência com menor toxicidade." },
+
+    // 5. TÉCNICA CIRÚRGICA REPRODUTIVA (10)
+    { theme: "Técnica Cirúrgica Reprodutiva", q: "Além do controle populacional, qual é um dos maiores benefícios preventivos da Ovariohisterectomia (OHE) realizada precocemente em cadelas e gatas?", opts: ["Prevenção de hipotireoidismo.", "Redução drástica do risco de neoplasias mamárias e prevenção de piometra.", "Prevenção de doença renal crônica.", "Eliminação do risco de dermatite atópica."], c: 1, hint: "Elimina a influência hormonal estrogênica/progestagênica sobre o tecido mamário e útero.", exp: "A OHE precoce previne afecções uterinas (piometra/metrite) e reduz significativamente a incidência de tumores mamários." },
+    { theme: "Técnica Cirúrgica Reprodutiva", q: "Qual manobra intraoperatória na OHE exige cautela máxima para evitar hemorragia interna retroperitoneal de difícil controle?", opts: ["Secção da linha alba.", "Tração ou ruptura brusca do ligamento suspensor do ovário.", "Sutura do tecido subcutâneo.", "Incisão da pele na região umbilical."], c: 1, hint: "Essa estrutura fixa o ovário próximo à parede dorsal do abdômen junto aos vasos ovarianos.", exp: "Romper bruscamente o ligamento suspensor pode romper os vasos ovarianos profundamente no retroperitônio." },
+    { theme: "Técnica Cirúrgica Reprodutiva", q: "Por que a Piometra é considerada uma emergência cirúrgica de alto risco na clínica de pequenos animais?", opts: ["Porque causa obstrução uretral mecânica.", "Porque o útero encontra-se frágil e repleto de conteúdo purulento, com risco iminente de ruptura e peritonite séptica, exigindo suporte clínico intensivo pré e pós-operatório.", "Porque provoca hipoglicemia fulminante em 10 minutos.", "Porque o útero sofre calcificação irreversível."], c: 1, hint: "A parede uterina friável rompe facilmente durante a manipulação abdominal.", exp: "Na piometra há risco iminente de ruptura uterina e peritonite séptica, exigindo fluidoterapia, antibioticoterapia e manipulação delicada." },
+    { theme: "Técnica Cirúrgica Reprodutiva", q: "Durante uma cesariana em cadela ou gata, qual é a prioridade técnica da equipe cirúrgica e anestésica?", opts: ["Manter plano anestésico profundo por 1 hora antes de abrir o útero.", "Rapidez na retirada dos fetos para minimizar a exposição aos depressores do SNC, seguida de reanimação neonatal imediata.", "Administrar anti-inflamatórios não esteroidais antes da retirada fetal.", "Realizar sempre OHE antes de retirar os filhotes."], c: 1, hint: "Os fármacos anestésicos atravessam a barreira placentária e deprimem a respiração dos neonatos.", exp: "A retirada rápida dos fetos reduz a depressão respiratória neonatal pelos anestésicos e permite reanimação imediata." },
+    { theme: "Técnica Cirúrgica Reprodutiva", q: "Qual é a diferença anatômica no acesso cirúrgico da orquiectomia eletiva entre cães e gatos?", opts: ["Em cães o acesso é escrotal; em gatos é pré-escrotal.", "Em cães o acesso é geralmente pré-escrotal; em gatos o acesso é escrotal direto.", "Em ambos realiza-se laparotomia mediana.", "Em gatos exige-se sutura intradérmica obrigatória no escroto."], c: 1, hint: "A posição anatômica dos testículos difere entre as duas espécies.", exp: "Cães são castrados por incisão pré-escrotal; gatos por incisão escrotal direta." },
+    { theme: "Técnica Cirúrgica Reprodutiva", q: "Na orquiectomia felina, como geralmente é conduzido o fechamento da incisão escrotal e a hemostasia?", opts: ["Sutura contínua com fio de aço.", "Técnica aberta com autoligadura do cordão (ou nó de Miller) e cicatrização da pele escrotal por segunda intenção (sem sutura cutânea).", "Uso obrigatório de grampos metálicos na pele.", "Ligadura apenas da pele sem ligar os vasos."], c: 1, hint: "As pequenas incisões escrotais drenam e cicatrizam naturalmente em poucos dias.", exp: "Em gatos utiliza-se técnica aberta com autoligadura/nó no cordão espermático, deixando a pele escrotal cicatrizar por segunda intenção." },
+    { theme: "Técnica Cirúrgica Reprodutiva", q: "Qual é a diferença entre a técnica aberta e a técnica fechada na orquiectomia canina?", opts: ["Aberta deixa a pele aberta; fechada sutura a pele.", "Aberta incisa a túnica vaginal parietal para ligadura isolada dos vasos e ducto deferente; fechada liga o cordão e a túnica vaginal em bloco sem abri-la.", "Aberta é feita no abdômen; fechada no escroto.", "Não existe diferença técnica."], c: 1, hint: "Refere-se à abertura ou preservação da túnica vaginal que envolve o testículo.", exp: "Na técnica aberta incisa-se a túnica vaginal para ligadura individualizada; na fechada liga-se tudo em bloco sem incisar a túnica." },
+    { theme: "Técnica Cirúrgica Reprodutiva", q: "Por que a remoção cirúrgica do testículo retido é obrigatória em cães criptorquidas?", opts: ["Para melhorar o desempenho atlético do cão.", "Porque a temperatura abdominal/inguinal mais elevada predispõe fortemente ao desenvolvimento de neoplasias testiculares (ex: sertolioma, seminoma) e torção.", "Porque impede o crescimento ósseo.", "Porque causa insuficiência renal aguda."], c: 1, hint: "Testículos ectópicos ficam expostos à temperatura corporal interna.", exp: "Testículos criptorquidas têm altíssima predisposição neoplásica (sertoliomas, seminomas) devido à temperatura elevada." },
+    { theme: "Técnica Cirúrgica Reprodutiva", q: "Onde podem estar localizados os testículos ectópicos em um paciente criptorquida e como são abordados?", opts: ["Apenas no tórax; aborda-se por toracotomia.", "No canal inguinal ou na cavidade abdominal; exige palpação metódica do canal inguinal ou laparotomia exploratória.", "Apenas no tecido subcutâneo cervical.", "Sempre dentro da bexiga."], c: 1, hint: "Seguem o trajeto embriológico de descida do polo caudal do rim até o escroto.", exp: "Podem ficar retidos no canal inguinal ou cavidade abdominal, exigindo inspeção inguinal ou laparotomia." },
+    { theme: "Técnica Cirúrgica Reprodutiva", q: "Qual técnica cirúrgica é frequentemente empregada para dar suporte, drenagem e controle infeccioso em abscessos ou cistos prostáticos graves em cães?", opts: ["Nefrectomia unilateral.", "Drenagem e omentopexia prostática (prostatectomia parcial é rara devido ao alto risco de incontinência urinária).", "Esplenectomia total.", "Cistectomia parcial."], c: 1, hint: "O omento maior possui grande capacidade angiogênica e imunológica para selar e drenar a próstata.", exp: "A omentopexia prostática promove drenagem e cicatrização com menor risco de incontinência do que a prostatectomia." },
+
+    // 6. DOENÇAS INFECCIOSAS (10)
+    { theme: "Doenças Infecciosas", q: "Qual vírus causa a Cinomose Canina e quais tecidos apresentam maior tropismo?", opts: ["Parvovírus; tropismo exclusivo por hepatócitos.", "Morbillivirus (família Paramyxoviridae); tropismo por tecidos epiteliais, linfoides e sistema nervoso central.", "Lyssavirus; tropismo exclusivo por glândulas salivares.", "Coronavírus; tropismo exclusivo por articulações."], c: 1, hint: "É um vírus envelopado multissistêmico que causa imunossupressão e sinais neurológicos.", exp: "A cinomose é causada por um Morbillivirus com tropismo epitelial, linfoide e neural." },
+    { theme: "Doenças Infecciosas", q: "Quais são dois achados clínicos muito característicos da Cinomose Canina nas fases cutânea e neurológica, respectivamente?", opts: ["Alopecia simétrica e paraplegia flácida.", "Hiperqueratose de coxins/plano nasal ('doença do nariz duro') e mioclonia (espasmos musculares involuntários).", "Pústulas abdominais e cegueira por catarata.", "Úlceras orais e prurido intenso."], c: 1, hint: "Espessamento queratinizado das almofadas plantares e contrações rítmicas involuntárias.", exp: "A hiperqueratose de coxins/focinho e a mioclonia são manifestações clássicas da cinomose." },
+    { theme: "Doenças Infecciosas", q: "O que são os corpúsculos de Lentz na Cinomose Canina?", opts: ["Cálculos urinários de estruvita.", "Corpúsculos de inclusão viral eosinofílicos intracitoplasmáticos visualizados em esfregaços sanguíneos ou de mucosas.", "Nódulos granulomatosos no fígado.", "Anticorpos neutralizantes no líquor."], c: 1, hint: "Achado citológico/histopatológico característico, embora de baixa sensibilidade isolada.", exp: "Corpúsculos de Lentz são inclusões virais intracitoplasmáticas características da infecção pelo vírus da cinomose." },
+    { theme: "Doenças Infecciosas", q: "Como o vírus da Raiva (Lyssavirus) atinge o sistema nervoso central após a inoculação por mordedura?", opts: ["Pela corrente sanguínea (viremia intensa).", "Replicando-se localmente e viajando de forma retrógrada pelos nervos periféricos até o SNC.", "Pela via linfática diretamente para o coração.", "Pela ingestão de água contaminada."], c: 1, hint: "Possui intenso neurotropismo e ascende pelos axônios.", exp: "O Lyssavirus migra de forma retrógrada através dos nervos periféricos até alcançar o SNC." },
+    { theme: "Doenças Infecciosas", q: "Por que a forma paralítica ('muda') da Raiva representa um risco ocupacional gravíssimo para o médico veterinário?", opts: ["Porque o animal ataca agressivamente sem aviso.", "Porque a paralisia mandibular (queda da mandíbula) e sialorreia são facilmente confundidas com engasgo ou corpo estranho oral, levando o clínico a manipular a boca sem proteção.", "Porque o vírus é transmitido pelo ar a 50 metros.", "Porque não causa sintomas neurológicos."], c: 1, hint: "O tutor relata que o animal parece estar 'engasgado com um osso'.", exp: "A queda mandibular na raiva paralítica simula obstrução por corpo estranho na boca, expondo o clínico à saliva infectante." },
+    { theme: "Doenças Infecciosas", q: "Como é realizado o diagnóstico definitivo da Raiva em animais suspeitos?", opts: ["Hemograma completo e bioquímica sérica.", "Imunofluorescência direta (IFD) e prova biológica em tecido cerebral (post-mortem).", "Teste rápido ELISA de fezes.", "Radiografia de crânio."], c: 1, hint: "Exame realizado post-mortem pelos laboratórios oficiais de vigilância sanitária.", exp: "O diagnóstico definitivo exige análise post-mortem do encéfalo por Imunofluorescência Direta (IFD) e inoculação." },
+    { theme: "Doenças Infecciosas", q: "Quais tecidos são primariamente destruídos pelo Parvovírus felino (FPV) na Panleucopenia Felina?", opts: ["Células musculares esqueléticas e miocárdio adulto.", "Células de alta taxa mitótica: medula óssea e criptas intestinais (além do cerebelo em neonatos/fetos).", "Hepatócitos e túbulos renais.", "Neurônios motores periféricos."], c: 1, hint: "Parvovírus dependem de células em divisão ativa para replicar seu DNA.", exp: "O FPV destrói células em rápida divisão na medula óssea (gerando panleucopenia) e nas criptas intestinais." },
+    { theme: "Doenças Infecciosas", q: "Qual sequela neurológica ocorre em filhotes de gatos infectados pelo vírus da Panleucopenia no final da gestação ou período neonatal?", opts: ["Hidrocefalia obstrutiva.", "Hipoplasia cerebelosa (ataxia e tremores intencionais).", "Meningite bacteriana.", "Cegueira cortical permanente."], c: 1, hint: "O cerebelo felino continua seu desenvolvimento intenso logo antes e após o nascimento.", exp: "A infecção perinatal pelo FPV destrói células cerebelares em divisão, causando hipoplasia cerebelosa." },
+    { theme: "Doenças Infecciosas", q: "Qual é o mecanismo patogênico que origina a Peritonite Infecciosa Felina (PIF) a partir do Coronavírus Entérico Felino (FCoV)?", opts: ["Transmissão direta por picada de pulga.", "Mutação espontânea do FCoV entérico que adquire capacidade de infectar e replicar-se em macrófagos, desencadeando resposta imunomediada.", "Ingestão de carne crua contaminada por toxoplasma.", "Deficiência genética de vitamina A."], c: 1, hint: "O vírus deixa de ficar restrito ao epitélio intestinal e passa a infectar células fagocíticas.", exp: "A mutação do FCoV permite infecção produtiva em macrófagos, gerando vasculite imunomediada e piogranulomas." },
+    { theme: "Doenças Infecciosas", q: "Como se diferenciam clinicamente as formas Úmida (Efusiva) e Seca (Não Efusiva) da PIF?", opts: ["Úmida causa apenas diarreia; Seca causa apenas espirros.", "Úmida apresenta acúmulo de líquido amarelo-citrino rico em proteínas (ascite/efusão pleural) por vasculite; Seca forma granulomas piogranulomatosos em órgãos internos, olhos (uveíte) e SNC.", "Úmida ocorre só em cães; Seca só em gatos.", "Não há diferença entre elas."], c: 1, hint: "Uma predomina o extravasamento vascular cavitário; a outra predomina lesões nodulares parenquimatosas.", exp: "PIF úmida cursa com efusões cavitárias altamente proteicas; PIF seca cursa com piogranulomas em rins, fígado, olhos e SNC." },
+
+    // 7. GASTROENTEROLOGIA (10)
+    { theme: "Gastroenterologia", q: "Qual sinal clínico permite diferenciar clinicamente uma doença esofágica (como megaesôfago) de uma doença gástrica?", opts: ["Presença de melena nas fezes.", "Regurgitação (eliminação passiva de alimento não digerido sem esforço abdominal) vs. Vômito (ativo com contração abdominal).", "Polidipsia intensa.", "Hematêmese."], c: 1, hint: "O alimento sequer chegou ao estômago para sofrer digestão ácida ou desencadear o reflexo emético.", exp: "Doenças esofágicas causam regurgitação passiva sem pródromos ou esforço abdominal, diferente do vômito." },
+    { theme: "Gastroenterologia", q: "Qual é a principal complicação respiratória e causa de óbito em cães com Megaesôfago?", opts: ["Asma brônquica alérgica.", "Pneumonia por aspiração.", "Tromboembolismo pulmonar.", "Pneumotórax espontâneo."], c: 1, hint: "O conteúdo retido no esôfago dilatado reflui e entra na traqueia.", exp: "A pneumonia por aspiração é a complicação mais grave e principal causa de mortalidade no megaesôfago." },
+    { theme: "Gastroenterologia", q: "Quais são as causas mais comuns de úlceras gástricas graves em cães?", opts: ["Ingestão de ração seca.", "Uso de anti-inflamatórios (AINEs/corticoides) ou neoplasias (como mastocitoma e gastrinoma).", "Infecção por Dipylidium caninum.", "Hipovitaminose C."], c: 1, hint: "Inibição das prostaglandinas gastroprotetoras ou hipersecreção ácida mediada por histamina/gastrina.", exp: "AINEs e neoplasias produtoras de histamina (mastocitoma) ou gastrina (gastrinoma) são causas clássicas de ulceração gástrica." },
+    { theme: "Gastroenterologia", q: "Na Síndrome de Dilatação Gástrica e Vólvulo (DGV), por que ocorre choque obstrutivo e hipotensão severa?", opts: ["Porque o estômago absorve todo o sangue circulante.", "Porque o estômago distendido e rotacionado comprime a veia cava caudal e a veia porta, bloqueando o retorno venoso ao coração.", "Porque ocorre hemorragia nasal maciça.", "Porque o pâncreas libera insulina em excesso."], c: 1, hint: "O retorno sanguíneo da metade caudal do corpo fica mecanicamente interrompido.", exp: "A compressão da veia cava caudal pelo estômago torcido reduz drasticamente a pré-carga cardíaca, causando choque obstrutivo." },
+    { theme: "Gastroenterologia", q: "Qual é a fisiopatologia básica da Pancreatite aguda e qual exame laboratorial específico confirma o diagnóstico?", opts: ["Infecção bacteriana ascendente; hemocultura.", "Ativação intrapancreática prematura de enzimas digestivas (autodigestão) e SIRS; dosagem de lipase pancreática específica (cPL em cães / fPL em gatos).", "Deficiência de insulina; glicemia.", "Obstrução do ducto torácico; triglicerídeos."], c: 1, hint: "O tripsinogênio converte-se precocemente em tripsina dentro do próprio pâncreas.", exp: "A autodigestão enzimática gera inflamação intensa; o diagnóstico específico utiliza cPL (cães) ou fPL (gatos)." },
+    { theme: "Gastroenterologia", q: "O que caracteriza a chamada 'Tríade Felina' na gastroenterologia de gatos?", opts: ["Vômito, diarreia e febre.", "Inflamação simultânea do pâncreas (pancreatite), vias biliares/fígado (colangite) e intestino (Doença Inflamatória Intestinal - DII).", "Cinomose, parvovirose e coronavirose.", "Diabetes, hipertireoidismo e doença renal."], c: 1, hint: "Decorre da particularidade anatômica da união dos ductos pancreático e biliar antes de entrarem no duodeno.", exp: "A tríade felina é a ocorrência concomitante de pancreatite, colangite e DII devido à anatomia ductal dos gatos." },
+    { theme: "Gastroenterologia", q: "Por que períodos curtos de anorexia em gatos obesos representam uma emergência metabólica hepática?", opts: ["Causam cirrose alcoólica.", "Predispõem rapidamente à Lipidose Hepática felina por mobilização excessiva de lipídios para o fígado.", "Causam necrose pancreática hemorrágica.", "Induzem hipocalcemia aguda."], c: 1, hint: "O metabolismo proteico e lipídico felino não se adapta bem ao jejum prolongado.", exp: "A anorexia em gatos mobiliza ácidos graxos periféricos que sobrecarregam os hepatócitos, causando lipidose hepática." },
+    { theme: "Gastroenterologia", q: "Como diferenciar clinicamente uma diarreia com origem no Intestino Delgado de uma originada no Intestino Grosso?", opts: ["Delgado tem muco e sangue vivo; Grosso tem grande volume.", "Delgado: volume fecal aumentado, sem tenesmo/urgência, sem muco (pode haver melena). Grosso: urgência, tenesmo, muco, sangue vivo (hematoquezia) e pequeno volume com alta frequência.", "Ambas apresentam exatamente o mesmo padrão fecal.", "Grosso causa sempre esteatorreia amarelada."], c: 1, hint: "Tenesmo, muco e sangue vivo indicam inflamação próxima ao reto/cólon.", exp: "Diarreia de delgado é volumosa e sem tenesmo; a de grosso cursa com tenesmo, muco, sangue vivo e evacuações frequentes." },
+    { theme: "Gastroenterologia", q: "O que são Enteropatias Perdedoras de Proteína (EPP) e qual sinal clínico sistêmico provocam?", opts: ["Doenças que aumentam a albumina sérica; causam hipertensão.", "Perda excessiva de proteínas plasmáticas pelo lúmen intestinal (ex: linfangiectasia, DII grave), causando hipoalbuminemia severa, ascite e edema.", "Intolerância à lactose; causam apenas flatulência.", "Parasitoses leves sem alteração bioquímica."], c: 1, hint: "A queda da pressão oncótica plasmática faz o líquido extravasar para cavidades e subcutâneo.", exp: "As EPP causam perda intestinal de albumina/globulinas, resultando em hipoalbuminemia, ascite e edema periférico." },
+    { theme: "Gastroenterologia", q: "Qual quadro clínico é clássico da Insuficiência Pancreática Exócrina (IPE), muito comum em Pastores Alemães?", opts: ["Anorexia, constipação e ganho de peso.", "Polifagia intensa (apetite voraz), emagrecimento progressivo e fezes volumosas, amareladas e gordurosas (esteatorreia).", "Vômito fecaloide agudo e febre alta.", "Icterícia obstrutiva e ascite hemorrágica."], c: 1, hint: "Sem enzimas pancreáticas, o alimento não é digerido nem absorvido, gerando fome constante e gordura nas fezes.", exp: "A IPE cursa com polifagia voraz, perda de peso e esteatorreia volumosa por má digestão enzimática." },
+
+    // 8. DERMATOLOGIA (10)
+    { theme: "Dermatologia", q: "Qual é o principal agente fúngico causador de dermatofitose em cães e gatos e qual é o exame padrão-ouro para diagnóstico?", opts: ["Malassezia pachydermatis; citologia auricular.", "Microsporum canis; cultura fúngica em meio Sabouraud ou DTM.", "Sporothrix schenckii; lâmpada de Wood.", "Candida albicans; hemograma."], c: 1, hint: "A lâmpada de Wood detecta apenas ~50% das cepas; o cultivo confirma o crescimento do dermatófito.", exp: "Microsporum canis é o principal agente e a cultura fúngica (DTM/Sabouraud) é o método diagnóstico padrão-ouro." },
+    { theme: "Dermatologia", q: "Por que gatos assintomáticos são epidemiologicamente importantes na Dermatofitose?", opts: ["Porque são imunes e não transmitem o fungo.", "Porque podem atuar como portadores sadios (carreadores assintomáticos), transmitindo esporos para outros animais e humanos (zoonose).", "Porque curam espontaneamente em 24 horas.", "Porque o fungo só infecta cães."], c: 1, hint: "A pelagem felina alberga artrosporos sem apresentar lesões alopécicas evidentes.", exp: "Gatos frequentemente são portadores assintomáticos de M. canis, servindo como fonte de contágio zoonótico." },
+    { theme: "Dermatologia", q: "Qual é a principal bactéria isolada nas piodermites caninas e por que a piodermite recorrente exige investigação sistêmica?", opts: ["Escherichia coli; porque indica infecção urinária.", "Staphylococcus pseudintermedius; porque a piodermite é quase sempre secundária a uma doença de base (alergias, endocrinopatias, imunossupressão).", "Streptococcus equi; porque é transmitida por equinos.", "Pseudomonas aeruginosa; porque é sempre primária."], c: 1, hint: "Bactéria comensal que prolifera quando a barreira cutânea ou imunidade local falha.", exp: "Staphylococcus pseudintermedius é o agente principal; piodermites costumam ser secundárias a alergias ou endocrinopatias." },
+    { theme: "Dermatologia", q: "Como diferenciar citologicamente e clinicamente a piodermite superficial da piodermite profunda?", opts: ["Superficial afeta apenas unhas; profunda afeta orelhas.", "Superficial acomete epiderme/folículos (pápulas, pústulas, colaretes epidérmicos); profunda acomete derme/subcutâneo (furunculose, celulite, fístulas com exsudato hemopurulento).", "Superficial precisa de antibiótico por 6 meses; profunda cura só com shampoo.", "Não existe diferença clínica."], c: 1, hint: "A ruptura folicular libera queratina e bactérias na derme profunda.", exp: "Piodermites superficiais formam pústulas/colaretes; profundas envolvem furunculose, celulite e trajetos fistulosos." },
+    { theme: "Dermatologia", q: "Sobre a Sarna Sarcóptica (Sarcoptes scabiei), qual conduta clínica é indicada quando o raspado cutâneo resulta negativo, mas a suspeita é forte?", opts: ["Descartar completamente a doença.", "Instituir tratamento terapêutico de prova, pois a baixa carga parasitária frequentemente gera falso-negativo no raspado.", "Realizar biópsia hepática.", "Aguardar 6 meses sem medicação."], c: 1, hint: "Poucos ácaros escavadores causam prurido intenso e crostas em bordas de orelhas e cotovelos.", exp: "O raspado na sarna sarcóptica tem baixa sensibilidade; diante de prurido intenso compatível, realiza-se terapia diagnóstica." },
+    { theme: "Dermatologia", q: "Qual técnica de coleta é obrigatória para diagnosticar a Demodicose (Demodex canis) e qual o aspecto morfológico do ácaro?", opts: ["Fita de acetato superficial; ácaro redondo.", "Raspado cutâneo profundo até provocar leve sangramento capilar; ácaro alongado em forma de 'charuto'.", "Swab auricular; levedura em formato de amendoim.", "Lâmpada de Wood; fluorescência azul."], c: 1, hint: "O ácaro vive profundamente no interior dos folículos pilosos.", exp: "Demodex canis habita os folículos pilosos, exigindo raspado profundo até sangrar para visualizar o ácaro em forma de charuto." },
+    { theme: "Dermatologia", q: "Qual é o padrão clássico de distribuição das lesões na Dermatite Alérgica à Picada de Pulgas (DAPP)?", opts: ["Exclusivamente nos coxins plantares.", "Região dorsolombar, base da cauda e face caudal das coxas.", "Apenas plano nasal e lábios.", "Região periocular bilateral."], c: 1, hint: "Conhecido como 'triângulo lombossacral'.", exp: "A DAPP acomete tipicamente a região dorsolombar, base da cauda e coxas posteriores." },
+    { theme: "Dermatologia", q: "Quais regiões corporais são mais afetadas pelo prurido na Dermatite Atópica Canina?", opts: ["Apenas ponta da cauda.", "Face (periocular/focinho), patas (pododermatite com lambedura), orelhas (otite externa recorrente), axilas e região ventral.", "Exclusivamente dorso do nariz.", "Somente região cervical dorsal."], c: 1, hint: "Alérgenos ambientais (ácaros, pólen) penetram pela barreira epidérmica defeituosa.", exp: "A atopia canina causa prurido facial, pododermatite, otite externa recorrente e eritema ventral/axilar." },
+    { theme: "Dermatologia", q: "Como se diferencia clinicamente a Reação Adversa a Alimentos (Alergia Alimentar) da Dermatite Atópica ambiental e como ela é confirmada?", opts: ["Alergia alimentar só dá diarreia; confirma-se por exame de sangue.", "Manifestações cutâneas são idênticas à atopia, porém sem sazonalidade; confirma-se por dieta de eliminação/provocação restrita por 8 a 12 semanas.", "Alergia alimentar melhora com antipulgas.", "Confirma-se com raspado cutâneo."], c: 1, hint: "Exige dieta com proteína hidrolisada ou inédita seguida de provocação.", exp: "A alergia alimentar não tem sazonalidade e seu padrão-ouro diagnóstico é a dieta de eliminação por 8 a 12 semanas." },
+    { theme: "Dermatologia", q: "Na citologia cutânea de uma piodermite bacteriana, qual achado confirma infecção ativa em vez de simples contaminação superficial?", opts: ["Presença apenas de queratinócitos anucleados.", "Visualização de bactérias (cocos) fagocitadas no interior de neutrófilos degenerados.", "Presença de hemácias íntegras.", "Ausência total de leucócitos."], c: 1, hint: "Demonstra resposta inflamatória ativa contra o microrganismo.", exp: "A fagocitose bacteriana por neutrófilos na citologia confirma infecção bacteriana verdadeira." },
+
+    // 9. ENDOCRINOLOGIA (10)
+    { theme: "Endocrinologia", q: "Quais são os sinais clínicos dermatológicos e metabólicos clássicos do Hipotireoidismo Canino?", opts: ["Polifagia, emagrecimento e hiperatividade.", "Letargia, ganho de peso sem aumento de apetite, intolerância ao frio, alopecia bilateral simétrica não pruriginosa e mixedema ('fácies trágica').", "PU/PD intensa, abdômen pendular e pele fina.", "Prurido intenso e pústulas."], c: 1, hint: "A deficiência de T3 e T4 reduz a taxa metabólica basal.", exp: "O hipotireoidismo canino causa letargia, ganho de peso, alopecia simétrica não pruriginosa e mixedema facial." },
+    { theme: "Endocrinologia", q: "Qual combinação hormonal confirma o diagnóstico de Hipotireoidismo primário em cães (diferenciando-o da síndrome do eutireoideo doente)?", opts: ["T4 total elevado e TSH baixo.", "T4 total (e T4 livre) baixo associado a TSH sérico elevado.", "Cortisol elevado e insulina baixa.", "T3 elevado e colesterol baixo."], c: 1, hint: "A hipófise tenta estimular a tireoide insuficiente produzindo mais TSH.", exp: "T4 baixo somado a TSH elevado confirma hipotireoidismo primário." },
+    { theme: "Endocrinologia", q: "Qual é o quadro clínico clássico do Hipertireoidismo Felino em gatos idosos?", opts: ["Obesidade, sonolência e bradicardia.", "Perda de peso progressiva com polifagia voraz, hiperatividade/irritabilidade, taquicardia, hipertensão e nódulo cervical palpável (bócio).", "Alopecia simétrica e hipotermia.", "Anorexia e icterícia."], c: 1, hint: "Excesso de hormônios tireoidianos acelera o metabolismo e o sistema cardiovascular.", exp: "Gatos hipertireoideos apresentam perda de peso com apetite voraz, taquicardia, hiperatividade e bócio palpável." },
+    { theme: "Endocrinologia", q: "Qual é a causa mais frequente do Hiperadrenocorticismo (Síndrome de Cushing) espontâneo em cães?", opts: ["Tumor maligno da glândula adrenal (ADH).", "Hiperadrenocorticismo hipófise-dependente (PDH), causado por adenoma hipofisário produtor de ACTH.", "Deficiência congênita de cortisol.", "Hiperplasia da tireoide."], c: 1, hint: "Representa cerca de 80-85% dos casos naturais na espécie canina.", exp: "A forma hipófise-dependente (PDH) por adenoma produtor de ACTH é a causa mais comum de Cushing em cães." },
+    { theme: "Endocrinologia", q: "Quais alterações clínicas e laboratoriais são típicas do Hiperadrenocorticismo canino?", opts: ["Anorexia, hipoglicemia e linfocitose.", "Poliúria, polidipsia, polifagia, abdômen pendular ('barriga de cerveja'), pele fina, calcinose cutis, Fosfatase Alcalina (FA) muito elevada e leucograma de estresse.", "Vômito hemorrágico e bradicardia.", "Hipotermia e mixedema."], c: 1, hint: "O excesso crônico de glicocorticoides causa catabolismo proteico/muscular e indução enzimática hepática.", exp: "Cushing cursa com PU/PD, polifagia, abdômen pendular, pele fina, calcinose cutis, FA elevada e leucograma de estresse." },
+    { theme: "Endocrinologia", q: "Quais testes endócrinos específicos são utilizados para confirmar o diagnóstico de Hiperadrenocorticismo?", opts: ["Dosagem de T4 livre e TSH.", "Teste de supressão com baixa dose de dexametasona e Teste de estimulação por ACTH.", "Curva glicêmica de 12 horas.", "Dosagem de lipase específica (cPL)."], c: 1, hint: "Avaliam o eixo hipotálamo-hipófise-adrenal.", exp: "O teste de supressão com baixa dose de dexametasona e a estimulação por ACTH são os testes diagnósticos padrão." },
+    { theme: "Endocrinologia", q: "Quais são os '4 Ps' clássicos da apresentação clínica do Diabetes Mellitus em cães e gatos?", opts: ["Prurido, pústulas, pápulas e paresia.", "Poliúria, polidipsia, polifagia e perda de peso.", "Palidez, prostração, pirexia e pneumonia.", "Paralisia, ptialismo, polaciúria e pica."], c: 1, hint: "A glicosúria provoca diurese osmótica e a falta de insulina impede a entrada de glicose nas células.", exp: "Os 4 Ps do diabetes são poliúria, polidipsia, polifagia e perda de peso." },
+    { theme: "Endocrinologia", q: "Qual complicação ocular se desenvolve rapidamente em cães diabéticos devido ao acúmulo de sorbitol no cristalino?", opts: ["Uveíte granulomatosa.", "Catarata bilateral.", "Descolamento de retina hipertensivo.", "Ceratoconjuntivite seca."], c: 1, hint: "O excesso de glicose no humor aquoso é convertido em sorbitol pela aldose redutase, atraindo água para o cristalino.", exp: "Cães diabéticos desenvolvem rapidamente catarata bilateral osmótica pela via do sorbitol." },
+    { theme: "Endocrinologia", q: "O que caracteriza a Cetoacidose Diabética (CAD) na emergência veterinária?", opts: ["Hipoglicemia leve após exercício.", "Emergência médica com hiperglicemia, desidratação grave, vômitos, hálito cetônico e acidose metabólica.", "Aumento isolado de colesterol sem sintomas.", "Hipertensão ocular aguda."], c: 1, hint: "A falta absoluta de insulina leva à lipólise maciça e produção excessiva de corpos cetônicos.", exp: "A CAD é uma emergência crítica marcada por cetonemia, acidose metabólica, desidratação severa e vômitos." },
+    { theme: "Endocrinologia", q: "Qual aspecto macroscópico o soro/plasma apresenta após centrifugação em um paciente com hipertrigliceridemia severa (dislipidemia)?", opts: ["Aspecto ictérico (amarelo-ouro).", "Aspecto lipêmico (leitoso/opaco).", "Aspecto hemolisado (vermelho-cereja).", "Aspecto límpido e incolor."], c: 1, hint: "Causada frequentemente de forma secundária por hipotireoidismo, diabetes, Cushing ou pancreatite.", exp: "A hipertrigliceridemia confere aspecto lipêmico (leitoso/turvo) ao soro após centrifugação." },
+
+    // 10. NEUROLOGIA (10)
+    { theme: "Neurologia", q: "Qual é a diferença conceitual entre uma Crise Convulsiva isolada e a Epilepsia?", opts: ["São sinônimos exatos.", "Crise convulsiva é a manifestação clínica transitória de atividade elétrica neuronal anormal e síncrona; Epilepsia é a predisposição cerebral duradoura em gerar crises espontâneas e recorrentes.", "Epilepsia ocorre apenas por intoxicação; crise convulsiva é sempre genética.", "Crise convulsiva dura sempre mais de 24 horas."], c: 1, hint: "Uma única crise reativa (ex: hipoglicemia) não configura epilepsia.", exp: "Crise é o evento paroxístico transitório; epilepsia é a condição crônica de recorrência espontânea de crises." },
+    { theme: "Neurologia", q: "Qual faixa etária de início e qual achado no exame neurológico interictal caracterizam a Epilepsia Idiopática (Genética/Primária) em cães?", opts: ["Início após os 12 anos; déficits proprioceptivos graves entre as crises.", "Início geralmente entre 6 meses e 6 anos de idade; exame neurológico normal no período interictal (entre as crises).", "Início apenas em neonatos de 1 semana; cegueira permanente.", "Início em qualquer idade; febre alta contínua."], c: 1, hint: "Não há lesão estrutural cerebral nem doença metabólica subjacente.", exp: "A epilepsia idiopática inicia-se tipicamente entre 6 meses e 6 anos, com exame neurológico normal entre crises." },
+    { theme: "Neurologia", q: "Um cão idoso de 11 anos começa a apresentar crises convulsivas pela primeira vez e exibe déficits neurológicos persistentes entre as crises. Qual classificação etiológica é mais provável?", opts: ["Epilepsia Idiopática.", "Epilepsia Estrutural (Sintomática/Secundária, ex: neoplasia intracraniana, meningoencefalite, AVC).", "Crise reativa por vacinação.", "Narcolepsia."], c: 1, hint: "Crises que surgem fora da faixa de 6 meses a 6 anos com déficits interictais apontam para lesão física no encéfalo.", exp: "Idade avançada e alterações neurológicas interictais sugerem epilepsia estrutural (neoplasias, encefalites, AVCs)." },
+    { theme: "Neurologia", q: "Hipoglicemia severa, encefalopatia hepática, uremia e intoxicações causam crises convulsivas classificadas como:", opts: ["Epilepsia Idiopática.", "Epilepsia Estrutural.", "Crises Metabólicas / Reativas (cérebro estruturalmente normal sofrendo distúrbio sistêmico).", "Epilepsia Congênita."], c: 2, hint: "O encéfalo está íntegro, mas reage a uma alteração bioquímica ou tóxica extracraniana.", exp: "Distúrbios sistêmicos como hipoglicemia, uremia e encefalopatia hepática geram crises metabólicas/reativas." },
+    { theme: "Neurologia", q: "Qual fase da crise convulsiva caracteriza-se por mudanças sutis de comportamento (ansiedade, inquietação, busca pelo tutor) horas ou dias antes do episódio?", opts: ["Pródromo.", "Aura.", "Ictus.", "Pós-ictal."], c: 0, hint: "É o aviso comportamental prolongado que antecede o início da crise.", exp: "O pródromo consiste em alterações comportamentais horas ou dias antes da convulsão." },
+    { theme: "Neurologia", q: "O que representa a fase de 'Aura' em um paciente epilético?", opts: ["O sono profundo após a convulsão.", "O início focal da crise convulsiva (sinais iniciais como salivação, medo súbito ou contração facial antes da generalização).", "A administração do anticonvulsivante.", "A recuperação total após 48 horas."], c: 1, hint: "Marca a transição imediata para o evento convulsivo.", exp: "A aura corresponde ao início focal da crise, imediatamente antes do ictus generalizado." },
+    { theme: "Neurologia", q: "Qual fase corresponde ao episódio convulsivo propriamente dito (movimentos tônico-clônicos, perda de consciência, pedalagem e sialorreia)?", opts: ["Pródromo.", "Aura.", "Ictus (Fase Crítica).", "Período interictal."], c: 2, hint: "É o momento da descarga elétrica neuronal síncrona manifesta.", exp: "O Ictus é a fase crítica da crise convulsiva propriamente dita." },
+    { theme: "Neurologia", q: "Durante o período Pós-ictal, quais sinais transitórios são comumente observados nos cães e gatos?", opts: ["Melhora imediata da visão e coordenação.", "Desorientação, andar compulsivo a esmo, cegueira temporária, apatia ou hiperfagia.", "Febre de 42°C por uma semana.", "Paralisia flácida permanente."], c: 1, hint: "Fase de recuperação cerebral após o esgotamento energético neuronal.", exp: "No período pós-ictal o animal pode apresentar desorientação, cegueira transitória, andar a esmo e polifagia/polidipsia." },
+    { theme: "Neurologia", q: "Como se define clinicamente o Estado de Mal Epilético (Status Epilepticus)?", opts: ["Duas crises separadas por 6 meses.", "Crise convulsiva contínua com duração superior a 5 minutos, ou crises sucessivas repetidas sem recuperação da consciência entre elas.", "Qualquer tremor muscular leve durante o sono.", "Crise focal com duração de 15 segundos."], c: 1, hint: "Configura uma emergência neurológica crítica com alto risco de morte.", exp: "Status Epilepticus é uma crise > 5 minutos ou crises subentrantes sem retorno da consciência." },
+    { theme: "Neurologia", q: "Quais são os riscos sistêmicos imediatos do Status Epilepticus e qual é a terapia farmacológica de primeira linha para interrompê-lo?", opts: ["Hipotermia e bradicardia; tratamento com meloxicam.", "Hipertermia severa, edema cerebral, falência orgânica e dano neuronal irreversível; tratamento imediato com benzodiazepínicos injetáveis (Diazepam ou Midazolam).", "Hipoglicemia leve; tratamento com ração.", "Anemia hemolítica; tratamento com antibiótico."], c: 1, hint: "A atividade muscular contínua gera calor extremo e excitotoxicidade neuronal.", exp: "O Status Epilepticus causa hipertermia severa e necrose neuronal, exigindo Diazepam ou Midazolam IV/retal imediato." }
+  ];
+
+  // DADOS DA MINHA BIBLIOTECA
+  const libraryDB = [
+    {
+      module: "1. Emergência e Terapia Intensiva",
+      topics: [
+        { title: "Reanimação Cardiopulmonar-Cerebral (RCPC)", ref: "Minha Biblioteca • Emergência", html: "<ul><li><strong>CAB/ABCDE:</strong> Circulação/Compressões (C), Vias Aéreas (A) e Respiração (B).</li><li><strong>Compressões:</strong> 100-120/min; tórax em barril vs. compressão circunferencial em gatos/neonatos.</li><li><strong>Ventilação:</strong> O₂ a 100%, evitando hiperventilação (causa vasoconstrição cerebral).</li><li><strong>Drogas:</strong> Epinefrina, atropina e reversores; vias IV, IO ou endotraqueal.</li></ul>" },
+        { title: "Choque, Fluidoterapia e Monitoração Crítica", ref: "Minha Biblioteca • Terapia Intensiva", html: "<ul><li><strong>Choque:</strong> Hipovolêmico (perda volume), Distributivo (sepse, anafilaxia, TRM), Cardiogênico (bomba) e Obstrutivo (DGV, tamponamento, TEP). Gatos frequentemente fazem bradicardia.</li><li><strong>Fluidos:</strong> Cristalóides isotônicos (Ringer Lactato, NaCl 0,9%) na ressuscitação (bolus 1/4 a 1/3 volemia no cão em 15-20 min). Cuidado com edema pulmonar por sobrecarga.</li><li><strong>Monitoração:</strong> PAM &gt; 60 mmHg; SpO₂ &lt; 95% = hipoxemia; Débito urinário normal: 1 a 2 mL/kg/h; EtCO₂ avalia eficácia da RCP.</li></ul>" }
+      ]
+    },
+    {
+      module: "2. Cardiologia Veterinária",
+      topics: [
+        { title: "Doença Valvar Degenerativa (DVD), Cardiomiopatias Felinas e ICC", ref: "Minha Biblioteca • Cardiologia", html: "<ul><li><strong>DVD:</strong> Mais comum em cães pequenos; sopro sistólico mitral. ACVIM Classe B2 (assintomático + cardiomegalia) → iniciar <strong>Pimobendana</strong>.</li><li><strong>CMH Felina:</strong> Hipertrofia concêntrica do VE, disfunção diastólica, galope (B3/B4). Risco de <strong>Tromboembolismo Aórtico (TEA)</strong> na 'sela aórtica' (paralisia pélvica, sem pulso femoral).</li><li><strong>Manejo ICC:</strong> Furosemida (congestão), Pimobendana (inodilatador), IECAs (Enalapril/Benazepril) e Espironolactona (antifibrótico). Crise: O₂ stress-free + Furosemida IV + Butorfanol.</li></ul>" }
+      ]
+    },
+    {
+      module: "3. Patologia Geral e Imunologia",
+      topics: [
+        { title: "Inflamação, Imunidade Inata, Hipersensibilidades e Vacinas", ref: "Robbins & Cotran / Tizard", html: "<ul><li><strong>Inflamação:</strong> Calor, rubor, tumor, dor, perda de função. Reparo: regeneração vs. fibrose. Complemento: C3a/C5a (anafilatoxinas) e CAM. Proteínas de fase aguda hepáticas: PCR e SAA.</li><li><strong>Gell & Coombs:</strong> Tipo I (IgE/mastócitos - anafilaxia, atopia); Tipo II (IgG/IgM citotóxica - AHIM, transfusão); Tipo III (imunocomplexos - LES, glomerulonefrite); Tipo IV (celular/linfócitos T, 24-72h - dermatite contato, tuberculina).</li><li><strong>Vacinas:</strong> Vivas atenuadas (forte imunidade, evitar em imunossuprimidos) vs. Inativadas (exigem adjuvantes/reforços). Falha em filhotes: anticorpos maternos colostrais.</li></ul>" }
+      ]
+    },
+    {
+      module: "4. Anestesiologia Veterinária",
+      topics: [
+        { title: "Local, Intravenosa (TIVA), Inalatória, Dissociativa e Técnicas", ref: "Minha Biblioteca • Anestesiologia", html: "<ul><li><strong>Local:</strong> Bloqueio canais de Na⁺ (fibras dor/temp antes de motoras). Lidocaína (rápida/intermediária) vs. Bupivacaína (longa duração, cardiotóxica IV).</li><li><strong>IV / TIVA:</strong> Propofol (metabolismo extra-hepático, apneia); Etomidato (estável para cardiopatas, mioclonia); Tiopental (evitar em galgos/magros).</li><li><strong>Inalatória:</strong> Menor CAM = mais potente (Isoflurano &gt; Halotano). Baixo coef. sangue/gás = indução/recuperação rápidas (Sevoflurano).</li><li><strong>Dissociativa (Cetamina):</strong> Estimula simpático (↑ FC/PA), catalepsia (associar miorrelaxante).</li></ul>" }
+      ]
+    },
+    {
+      module: "5. Técnica Cirúrgica Reprodutiva",
+      topics: [
+        { title: "Sistema Reprodutor Feminino e Masculino", ref: "Cirurgia Veterinária • André Lacerda", html: "<ul><li><strong>OHE:</strong> Atenção ao ligamento suspensor do ovário (risco hemorragia retroperitoneal) e ligadura segura do coto uterino.</li><li><strong>Piometra:</strong> Emergência cirúrgica; útero friável com risco de ruptura e peritonite séptica. <strong>Cesariana:</strong> Rapidez para reduzir depressão anestésica fetal.</li><li><strong>Orquiectomia:</strong> Cães (pré-escrotal, aberta ou fechada); Gatos (escrotal direto, 2ª intenção). <strong>Criptorquidia:</strong> Remoção obrigatória pelo alto risco de neoplasias (sertolioma/seminoma).</li></ul>" }
+      ]
+    },
+    {
+      module: "6. Clínica Médica (Infecciosas, Gastro, Dermato, Endócrino, Neuro)",
+      topics: [
+        { title: "Doenças Infecciosas (Cinomose, Raiva, Panleucopenia, PIF)", ref: "Tratado de Medicina Interna • Jericó et al.", html: "<ul><li><strong>Cinomose:</strong> Morbillivirus; hiperqueratose coxins/nariz, mioclonia, corpúsculos de Lentz.</li><li><strong>Raiva:</strong> Lyssavirus; migração retrógrada axonal. Forma furiosa e paralítica (queda mandibular). Diagnóstico post-mortem (IFD).</li><li><strong>Panleucopenia Felina:</strong> Parvovírus; leucopenia grave, diarreia hemorrágica, hipoplasia cerebelosa neonatal.</li><li><strong>PIF:</strong> Mutação FCoV infectando macrófagos. Forma úmida (vasculite, efusão rica em proteínas) vs. Seca (piogranulomas, uveíte, SNC).</li></ul>" },
+        { title: "Gastroenterologia", ref: "Tratado de Medicina Interna • Jericó et al.", html: "<ul><li><strong>Esôfago:</strong> Regurgitação passiva; principal complicação: pneumonia por aspiração.</li><li><strong>DGV:</strong> Torção gástrica comprime veia cava caudal → choque obstrutivo.</li><li><strong>Pancreatite:</strong> Autodigestão enzimática; cPL/fPL. Tríade felina (pancreatite + colangite + DII).</li><li><strong>Diarreias:</strong> Delgado (volumosa, sem tenesmo) vs. Grosso (tenesmo, muco, sangue vivo). Crônicas: EPP (hipoalbuminemia/ascite) e IPE (Pastor Alemão, polifagia, esteatorreia).</li></ul>" },
+        { title: "Dermatologia", ref: "Dermatologia de Pequenos Animais • Hnilica", html: "<ul><li><strong>Dermatofitose (M. canis):</strong> Cultura fúngica (DTM/Sabouraud) é padrão-ouro.</li><li><strong>Piodermite (S. pseudintermedius):</strong> Secundária a alergias/endocrinopatias; cocos fagocitados na citologia.</li><li><strong>Parasitas:</strong> Sarcoptes (zoonose, raspado muitas vezes negativo); Demodex (ácaro charuto, raspado profundo); DAPP (dorsolombar).</li><li><strong>Alergias:</strong> Atopia (face, patas, orelhas) vs. Alimentar (não sazonal, dieta eliminação 8-12 sem).</li></ul>" },
+        { title: "Endocrinologia e Neurologia", ref: "Tratado de Medicina Interna • Jericó et al.", html: "<ul><li><strong>Hipotireoidismo Canino:</strong> Letargia, ganho peso, alopecia simétrica, mixedema; T4 baixo + TSH alto.</li><li><strong>Hipertireoidismo Felino:</strong> Gato idoso, emagrecimento + polifagia, taquicardia, bócio.</li><li><strong>Cushing:</strong> PU/PD, polifagia, abdômen pendular, FA alta. Testes: supressão dexametasona / ACTH.</li><li><strong>Diabetes:</strong> 4 Ps + catarata rápida em cães; emergência: Cetoacidose Diabética (CAD).</li><li><strong>Epilepsia:</strong> Idiopática (6m-6a, interictal normal), Estrutural e Metabólica. Fases: Pródromo → Aura → Ictus → Pós-ictal. <strong>Status Epilepticus:</strong> crise &gt; 5 min → Diazepam/Midazolam IV.</li></ul>" }
+      ]
+    }
+  ];
+
+  // ESTADO DO APLICATIVO
+  let activeQuestions = [];
+  let currentIndex = 0;
+  let score = 0;
+  let wrongQuestions = [];
+  let isRetryMode = false;
+  let answeredCurrent = false;
+  let lastConfig = { type: 'general', count: 10, theme: null };
+
+  function init() {
+    renderThemesGrid();
+    renderLibrary(libraryDB);
+  }
+
+  function shuffleArray(arr) {
+    const copy = [...arr];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function switchView(viewName) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(`view-${viewName}`).classList.add('active');
+    if (viewName === 'setup') document.getElementById('nav-setup').classList.add('active');
+    if (viewName === 'library') document.getElementById('nav-library').classList.add('active');
+  }
+
+  function showSetup() {
+    switchView('setup');
+  }
+
+  function renderThemesGrid() {
+    const grid = document.getElementById('themes-grid');
+    grid.innerHTML = '';
+    THEMES.forEach(themeName => {
+      const btn = document.createElement('button');
+      btn.className = 'theme-btn';
+      btn.onclick = () => startThemeQuiz(themeName);
+      btn.innerHTML = `
+        <span class="theme-name">${themeName}</span>
+        <span class="theme-badge">10 questões</span>
+      `;
+      grid.appendChild(btn);
+    });
+  }
+
+  function startGeneralQuiz(count) {
+    lastConfig = { type: 'general', count: count, theme: null };
+    const shuffled = shuffleArray(questionsDB);
+    activeQuestions = shuffled.slice(0, count);
+    beginQuizSession();
+  }
+
+  function startThemeQuiz(themeName) {
+    lastConfig = { type: 'theme', count: 10, theme: themeName };
+    const filtered = questionsDB.filter(item => item.theme === themeName);
+    activeQuestions = shuffleArray(filtered);
+    beginQuizSession();
+  }
+
+  function restartCurrentMode() {
+    if (lastConfig.type === 'general') {
+      startGeneralQuiz(lastConfig.count);
+    } else {
+      startThemeQuiz(lastConfig.theme);
+    }
+  }
+
+  function beginQuizSession() {
+    wrongQuestions = [];
+    currentIndex = 0;
+    score = 0;
+    isRetryMode = false;
+
+    document.getElementById('results-container').style.display = 'none';
+    document.getElementById('quiz-container').style.display = 'block';
+    switchView('quiz');
+    loadQuestion();
+  }
+
+  function loadQuestion() {
+    answeredCurrent = false;
+    const item = activeQuestions[currentIndex];
+
+    document.getElementById('q-counter').textContent = `Questão ${currentIndex + 1} de ${activeQuestions.length}`;
+    document.getElementById('q-topic').textContent = item.theme;
+    document.getElementById('retry-badge').style.display = isRetryMode ? 'inline-block' : 'none';
+
+    const progress = (currentIndex / activeQuestions.length) * 100;
+    document.getElementById('progress-fill').style.width = `${progress}%`;
+
+    document.getElementById('question-text').textContent = item.q;
+
+    const hintBox = document.getElementById('hint-box');
+    hintBox.style.display = 'none';
+    hintBox.innerHTML = `<strong>💡 Dica de Estudo:</strong> ${item.hint}`;
+
+    const expBox = document.getElementById('explanation-box');
+    expBox.style.display = 'none';
+    expBox.innerHTML = `<strong>📖 Comentário:</strong> ${item.exp}`;
+
+    document.getElementById('btn-next').style.display = 'none';
+
+    const optionsList = document.getElementById('options-list');
+    optionsList.innerHTML = '';
+    const letters = ['A', 'B', 'C', 'D'];
+
+    item.opts.forEach((optText, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'option-btn';
+      btn.innerHTML = `<span class="opt-letter">${letters[idx]})</span> <span>${optText}</span>`;
+      btn.onclick = () => selectOption(idx, btn);
+      optionsList.appendChild(btn);
+    });
+  }
+
+  function toggleHint() {
+    const hintBox = document.getElementById('hint-box');
+    hintBox.style.display = hintBox.style.display === 'block' ? 'none' : 'block';
+  }
+
+  function selectOption(selectedIndex, clickedBtn) {
+    if (answeredCurrent) return;
+    answeredCurrent = true;
+
+    const item = activeQuestions[currentIndex];
+    const allBtns = document.querySelectorAll('.option-btn');
+    allBtns.forEach(b => b.disabled = true);
+
+    if (selectedIndex === item.c) {
+      clickedBtn.classList.add('correct');
+      score++;
+    } else {
+      clickedBtn.classList.add('wrong');
+      allBtns[item.c].classList.add('correct');
+      wrongQuestions.push({
+        questionObj: item,
+        userAnswerText: item.opts[selectedIndex],
+        correctAnswerText: item.opts[item.c]
+      });
+    }
+
+    document.getElementById('explanation-box').style.display = 'block';
+    const nextBtn = document.getElementById('btn-next');
+    nextBtn.style.display = 'inline-flex';
+    nextBtn.textContent = currentIndex === activeQuestions.length - 1 ? 'Ver Pontuação Final 🏆' : 'Próxima Questão ➔';
+  }
+
+  function nextQuestion() {
+    currentIndex++;
+    if (currentIndex < activeQuestions.length) {
+      loadQuestion();
+    } else {
+      showResults();
+    }
+  }
+
+  function showResults() {
+    document.getElementById('quiz-container').style.display = 'none';
+    document.getElementById('results-container').style.display = 'block';
+
+    const total = activeQuestions.length;
+    const percent = Math.round((score / total) * 100);
+
+    document.getElementById('result-title').textContent = lastConfig.type === 'theme'
+      ? `Resultado: ${lastConfig.theme}`
+      : `Resultado: Simulado Geral (${total} questões)`;
+
+    document.getElementById('final-score').textContent = `${score}/${total}`;
+    document.getElementById('final-percent').textContent = `${percent}% de acerto`;
+    document.getElementById('wrong-count').textContent = wrongQuestions.length;
+
+    const msgEl = document.getElementById('result-message');
+    msgEl.className = '';
+    msgEl.style.color = 'var(--text-muted)';
+
+    let msg = "";
+    if (score === total) {
+      msgEl.className = 'result-msg-highlight';
+      msgEl.style.color = '';
+      if (lastConfig.type === 'theme') {
+        msg = "Você é muito inteligente!";
+      } else if (total === 10) {
+        msg = "Parabéns, você será um(a) ótimo(a) Clínico Geral.";
+      } else if (total === 30) {
+        msg = "Parabéns, você é muito inteligente!";
+      } else if (total === 50) {
+        msg = "Nossa, você é o Sabichão mesmo heim!";
+      } else if (total === 100) {
+        msg = "Impressionante, você gabaritou tudo, Parabéns!!!";
+      } else {
+        msg = "Excelente! Você acertou 100% das questões!";
+      }
+    } else if (percent >= 70) {
+      msg = "Ótimo desempenho! Revise abaixo apenas os pontos que ficaram pendentes.";
+    } else {
+      msg = "Bom treino! Clique em 'Refazer Questões Erradas' para praticar exatamente onde errou.";
+    }
+    msgEl.textContent = msg;
+
+    const retryBtn = document.getElementById('btn-retry-wrong');
+    const reviewSection = document.getElementById('wrong-review-section');
+    const wrongList = document.getElementById('wrong-list');
+
+    if (wrongQuestions.length > 0) {
+      retryBtn.style.display = 'inline-flex';
+      reviewSection.style.display = 'block';
+      wrongList.innerHTML = '';
+
+      wrongQuestions.forEach((w, i) => {
+        const div = document.createElement('div');
+        div.className = 'wrong-item';
+        div.innerHTML = `
+          <div style="font-size:0.8rem; color:var(--primary-dark); font-weight:700; margin-bottom:0.2rem;">${w.questionObj.theme}</div>
+          <div style="font-weight:600; margin-bottom:0.45rem;">${i + 1}. ${w.questionObj.q}</div>
+          <div style="font-size:0.9rem; color:var(--danger);"><strong>Sua resposta:</strong> ${w.userAnswerText}</div>
+          <div style="font-size:0.9rem; color:var(--success); margin-top:0.2rem;"><strong>Correta:</strong> ${w.correctAnswerText}</div>
+        `;
+        wrongList.appendChild(div);
+      });
+    } else {
+      retryBtn.style.display = 'none';
+      reviewSection.style.display = 'none';
+    }
+  }
+
+  function startRetryWrong() {
+    if (wrongQuestions.length === 0) return;
+    activeQuestions = wrongQuestions.map(w => w.questionObj);
+    wrongQuestions = [];
+    currentIndex = 0;
+    score = 0;
+    isRetryMode = true;
+
+    document.getElementById('results-container').style.display = 'none';
+    document.getElementById('quiz-container').style.display = 'block';
+    loadQuestion();
+  }
+
+  // MINHA BIBLIOTECA
+  function renderLibrary(data) {
+    const container = document.getElementById('library-content');
+    container.innerHTML = '';
+
+    if (data.length === 0) {
+      container.innerHTML = '<p style="color:var(--text-muted); text-align:center; padding:2rem;">Nenhum tema encontrado.</p>';
+      return;
+    }
+
+    data.forEach(mod => {
+      const modDiv = document.createElement('div');
+      modDiv.className = 'module-group';
+      modDiv.innerHTML = `<div class="module-title">${mod.module}</div>`;
+
+      mod.topics.forEach(t => {
+        const det = document.createElement('details');
+        det.innerHTML = `
+          <summary>${t.title}</summary>
+          <div class="topic-content">
+            <span class="ref-tag">📖 ${t.ref}</span>
+            ${t.html}
+          </div>
+        `;
+        modDiv.appendChild(det);
+      });
+
+      container.appendChild(modDiv);
+    });
+  }
+
+  function filterLibrary() {
+    const term = document.getElementById('lib-search').value.toLowerCase().trim();
+    if (!term) {
+      renderLibrary(libraryDB);
+      return;
+    }
+
+    const filtered = libraryDB.map(mod => {
+      const matchedTopics = mod.topics.filter(t =>
+        t.title.toLowerCase().includes(term) ||
+        t.html.toLowerCase().includes(term) ||
+        mod.module.toLowerCase().includes(term)
+      );
+      return { ...mod, topics: matchedTopics };
+    }).filter(mod => mod.topics.length > 0);
+
+    renderLibrary(filtered);
+    document.querySelectorAll('#library-content details').forEach(d => d.open = true);
+  }
+
+  init();
+</script>
+
+</body>
+</html>
